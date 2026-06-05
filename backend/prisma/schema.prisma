@@ -1,0 +1,99 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  REFUND_REQUESTED
+  REFUNDED
+  CANCELLED
+}
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  password  String
+  name      String
+  role      Role      @default(USER)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[] // Relation to bookings
+}
+
+model Event {
+  id          String        @id @default(uuid())
+  title       String
+  date        DateTime
+  location    String
+  imageUrl    String
+  bannerUrl   String?       // For Admin to upload banners
+  price       Float         // Starting or base price
+  category    String
+  description String?
+  status      EventStatus   @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  ticketTypes TicketType[]
+  bookings    Booking[]
+  sponsors    Sponsor[]
+}
+
+model TicketType {
+  id        String   @id @default(uuid())
+  eventId   String
+  name      String   // e.g. "VIP", "General", "Early Bird"
+  price     Float
+  capacity  Int
+  available Int
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+}
+
+model Booking {
+  id           String        @id @default(uuid())
+  userId       String
+  eventId      String
+  ticketTypeId String
+  quantity     Int
+  totalAmount  Float
+  status       BookingStatus @default(CONFIRMED)
+  createdAt    DateTime      @default(now())
+
+  user       User       @relation(fields: [userId], references: [id])
+  event      Event      @relation(fields: [eventId], references: [id])
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id])
+}
+
+model Sponsor {
+  id        String   @id @default(uuid())
+  eventId   String
+  name      String
+  logoUrl   String
+  website   String?
+  amount    Float?   // Sponsorship amount
+  createdAt DateTime @default(now())
+
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
